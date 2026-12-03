@@ -4,7 +4,9 @@
 
 A browser tool for building **classical logic circuits**, **quantum circuits**, and **hybrid** circuits that mix both, with live WebGL2 visualisations.
 
-No build step and no dependencies: plain HTML, CSS and ES modules.
+### ▶ [Try it live](https://lpizziniacofortinet.github.io/logicgate/)
+
+No build step and no dependencies: plain HTML, CSS and ES modules. Runs in any modern browser with WebGL2.
 
 ![Quantum teleportation with live Bloch spheres](docs/images/hero.png)
 
@@ -25,7 +27,7 @@ No build step and no dependencies: plain HTML, CSS and ES modules.
   </tr>
 </table>
 
-## Run it
+## Run it locally
 
 ES modules need to be served over HTTP (opening `index.html` as a `file://` URL will not work):
 
