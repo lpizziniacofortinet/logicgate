@@ -87,3 +87,7 @@ docs/images/        screenshots and cover (cover source: docs/cover.html)
   The "Before collapse" views and the exact prediction use a **density-matrix** simulation (stored as a 2n-qubit vector, so the same kernels apply), which is exact up to 8 qubits. From 9 to 16 qubits the views average 8–64 trajectories instead.
 - The exact prediction is shown when every measurement is terminal, in the Z basis, and no classically-conditioned gate feeds back into the quantum part.
 - Measurements sample with a stored random number per node, so the circuit stays stable until you press **Shot**. The classical ↔ quantum loop is re-run until measurement outputs stop changing, which lets c-if gates depend on earlier measurements.
+
+## License
+
+[MIT](LICENSE)
