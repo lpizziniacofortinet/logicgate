@@ -1,8 +1,29 @@
 # LogicGate Studio
 
+![LogicGate Studio: classical, quantum and hybrid circuits in your browser](docs/images/cover.png)
+
 A browser tool for building **classical logic circuits**, **quantum circuits**, and **hybrid** circuits that mix both, with live WebGL2 visualisations.
 
 No build step and no dependencies: plain HTML, CSS and ES modules.
+
+![Quantum teleportation with live Bloch spheres](docs/images/hero.png)
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/state-city.png" alt="GHZ state shown as a 3D state city"><br><sub><b>State city</b>: 3D amplitudes of a GHZ state; the inspector shows the CNOT unitary.</sub></td>
+    <td width="50%"><img src="docs/images/hybrid-deutsch.png" alt="Deutsch algorithm with classical switches driving quantum gates"><br><sub><b>Hybrid circuits</b>: switches drive classically conditioned gates (Deutsch algorithm).</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/noise.png" alt="Noise settings and shot histogram with exact predictions"><br><sub><b>Noise models</b>: depolarizing, T1 damping and readout error; the histogram compares shots with the exact prediction.</sub></td>
+    <td width="50%"><img src="docs/images/logic-analyzer.png" alt="4-bit ripple counter in the 3D logic analyzer"><br><sub><b>Logic analyzer</b>: a 4-bit ripple counter traced in 3D.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/truth-table.png" alt="Full adder with truth table and boolean expression"><br><sub><b>Truth tables &amp; expressions</b>: full adder, with the boolean expression for Cout.</sub></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Run it
 
@@ -55,6 +76,7 @@ js/quantum.js       state-vector simulator (up to 16 qubits) + exact density mat
 js/examples.js      built-in circuits
 js/gl/engine.js     tiny WebGL2 engine (shaders, meshes, orbit camera)
 js/gl/views.js      Bloch, State city, Logic analyzer views
+docs/images/        screenshots and cover (cover source: docs/cover.html)
 ```
 
 ### Simulation model

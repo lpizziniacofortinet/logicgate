@@ -403,6 +403,7 @@ body.dock-collapsed .dock-body { display: none; }
 .toast.out { opacity: 0; transform: translateY(-6px); transition: all .3s; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } }
 
+* { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 210, .18) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgba(148, 163, 210, .15); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 
