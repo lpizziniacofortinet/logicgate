@@ -1,5 +1,6 @@
 // The three WebGL2 visualisations: Bloch spheres, amplitude "state city", 3D logic analyzer.
 import { m4, OrbitCam, hsl2rgb } from './engine.js';
+import { esc } from '../gates.js';
 
 /** Pool of absolutely positioned HTML labels drawn over the canvas. */
 export class Overlay {
@@ -141,7 +142,7 @@ export class BlochView {
       const th = r > 1e-6 ? (Math.acos(Math.max(-1, Math.min(1, bv[2] / r))) * 180) / Math.PI : 0;
       const ph = (Math.atan2(bv[1], bv[0]) * 180) / Math.PI;
       const ent = r < 0.98 ? `<span class="ent">${r < 0.02 ? 'maximally entangled' : 'entangled / mixed'}</span>` : '';
-      ov.label('n' + i, `<b>${q.names[i]}</b> <span class="mono">θ ${th.toFixed(0)}° · φ ${(r > 0.02 && th > 0.5 && th < 179.5 ? ph : 0).toFixed(0)}° · |r| ${r.toFixed(2)}</span>${ent}`,
+      ov.label('n' + i, `<b>${esc(q.names[i])}</b> <span class="mono">θ ${th.toFixed(0)}° · φ ${(r > 0.02 && th > 0.5 && th < 179.5 ? ph : 0).toFixed(0)}° · |r| ${r.toFixed(2)}</span>${ent}`,
         E.project([c[0], c[1] - 1.62, c[2]]), 'center qname');
       ov.label('k0' + i, '|0⟩', E.project([c[0] + 0.22, c[1] + 1.12, c[2]]), 'center ket');
       ov.label('k1' + i, '|1⟩', E.project([c[0] + 0.22, c[1] - 1.12, c[2]]), 'center ket');
