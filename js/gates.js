@@ -354,6 +354,29 @@ export function defaultProps(type) {
   return p;
 }
 
+/**
+ * Props from an untrusted circuit file, reduced to the declared props of `type` with the right types:
+ * unknown keys are dropped, numbers are clamped to their range, selects must be one of their options.
+ */
+export function sanitizeProps(type, raw) {
+  const out = defaultProps(type);
+  const src = raw && typeof raw === 'object' ? raw : {};
+  for (const p of GATES[type].props || []) {
+    if (!Object.hasOwn(src, p.key)) continue;
+    const v = src[p.key];
+    if (p.type === 'text') { if (v != null) out[p.key] = String(v); }
+    else if (p.type === 'bool') out[p.key] = !!v;
+    else if (p.type === 'select') { if (p.options.includes(String(v))) out[p.key] = String(v); }
+    else if (p.type === 'number' || p.type === 'range') {
+      let x = Number(v);
+      if (!Number.isFinite(x)) continue;
+      if (p.type === 'number') x = Math.round(x);
+      out[p.key] = Math.min(p.max ?? Infinity, Math.max(p.min ?? -Infinity, x));
+    }
+  }
+  return out;
+}
+
 export function nodeTitle(n) {
   const d = GATES[n.type];
   return n.props.label || d?.label || n.type;

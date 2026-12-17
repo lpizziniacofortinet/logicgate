@@ -37,6 +37,13 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
+## Tests
+
+The simulator has a dependency-free test suite (state-vector and density-matrix maths, noise, and every built-in example):
+
+- **In the browser:** start the server above and open <http://localhost:8000/tests/>.
+- **In Node 22+:** `node tests/run.mjs` (exits non-zero on failure).
+
 ## What you can do
 
 - **Classical parts:** switch, push button, clock, LED, hex display, AND / OR / NOT / NAND / NOR / XOR / XNOR (2–8 inputs), buffer, D flip-flop, 2:1 MUX.
@@ -78,6 +85,7 @@ js/quantum.js       state-vector simulator (up to 16 qubits) + exact density mat
 js/examples.js      built-in circuits
 js/gl/engine.js     tiny WebGL2 engine (shaders, meshes, orbit camera)
 js/gl/views.js      Bloch, State city, Logic analyzer views
+tests/              test harness, quantum + simulator tests (tests/index.html, tests/run.mjs)
 docs/images/        screenshots and cover (cover source: docs/cover.html)
 ```
 

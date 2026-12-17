@@ -1,5 +1,5 @@
-import { GATES, CATEGORIES, layoutOf, defaultProps, nodeTitle, esc, Q, C } from './gates.js';
-import { Simulator, DEFAULT_SETTINGS, NOISE_PRESETS } from './sim.js';
+import { GATES, CATEGORIES, layoutOf, defaultProps, sanitizeProps, nodeTitle, esc, Q, C } from './gates.js';
+import { Simulator, DEFAULT_SETTINGS, NOISE_PRESETS, sanitizeSettings } from './sim.js';
 import { Editor } from './editor.js';
 import { EXAMPLES } from './examples.js';
 import { QState, MAX_QUBITS } from './quantum.js';
@@ -37,10 +37,10 @@ const app = {
   load(data, { fit = true } = {}) {
     const d = typeof data === 'string' ? JSON.parse(data) : data;
     if (!d || !Array.isArray(d.nodes) || !Array.isArray(d.wires)) throw new Error('Not a circuit file');
-    const nodes = d.nodes.filter((n) => GATES[n.type]).map((n) => ({ id: String(n.id), type: n.type, x: +n.x || 0, y: +n.y || 0, props: { ...defaultProps(n.type), ...(n.props || {}) }, state: {} }));
+    const nodes = d.nodes.filter((n) => GATES[n.type]).map((n) => ({ id: String(n.id), type: n.type, x: +n.x || 0, y: +n.y || 0, props: sanitizeProps(n.type, n.props), state: {} }));
     const ids = new Set(nodes.map((n) => n.id));
     const wires = d.wires.filter((w) => ids.has(w.from?.node) && ids.has(w.to?.node)).map((w) => ({ id: String(w.id), from: { node: w.from.node, port: +w.from.port }, to: { node: w.to.node, port: +w.to.port } }));
-    this.circuit = { nodes, wires, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) } };
+    this.circuit = { nodes, wires, settings: sanitizeSettings(d.settings) };
     this.sim.outs.clear();
     this.sim.reroll();
     this.sim.tick = 0;
@@ -376,8 +376,8 @@ function propField(n, p) {
   const v = n.props[p.key] ?? p.default ?? '';
   const id = `f-${p.key}`;
   if (p.type === 'text') return `<div class="field"><label for="${id}">${p.label}</label><input type="text" id="${id}" data-key="${p.key}" value="${esc(v)}" placeholder="${esc(GATES[n.type].label)}"></div>`;
-  if (p.type === 'number') return `<div class="field"><label for="${id}">${p.label}</label><input type="number" id="${id}" data-key="${p.key}" min="${p.min}" max="${p.max}" value="${v}"></div>`;
-  if (p.type === 'range') return `<div class="field"><label for="${id}">${p.label}</label><div class="range-row"><input type="range" id="${id}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}"><output>${v}°</output></div>
+  if (p.type === 'number') return `<div class="field"><label for="${id}">${p.label}</label><input type="number" id="${id}" data-key="${p.key}" min="${p.min}" max="${p.max}" value="${esc(v)}"></div>`;
+  if (p.type === 'range') return `<div class="field"><label for="${id}">${p.label}</label><div class="range-row"><input type="range" id="${id}" data-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${esc(v)}"><output>${esc(v)}°</output></div>
     <div class="chips" style="margin-top:8px">${[-180, -90, -45, 45, 90, 180].map((a) => `<button class="chip" data-angle="${a}" data-key="${p.key}">${a > 0 ? '' : '−'}${['', 'π/4', 'π/2', '', 'π'][Math.abs(a) / 45] || 'π'}</button>`).join('')}</div></div>`;
   if (p.type === 'bool') return `<div class="field"><div class="toggle-row"><label>${p.label}</label><button class="toggle ${v ? 'on' : ''}" data-key="${p.key}" aria-pressed="${!!v}"></button></div>${p.hint ? `<div class="hint">${p.hint}</div>` : ''}</div>`;
   if (p.type === 'select') {
@@ -518,7 +518,7 @@ function refreshInspectorLive() {
     }
     if (n.type === 'MEASURE') {
       const m = sim.measures.get(n.id);
-      html += m ? `<div class="section-title">Measurement</div><div class="kv"><span>Qubit · basis</span><span>q${m.qubit} · ${m.basis}</span><span>P(outcome 1)</span><span>${(m.p1 * 100).toFixed(2)}%</span><span>This shot</span><span>${m.outcome}${m.flipped ? ' (readout error!)' : ''}</span></div>`
+      html += m ? `<div class="section-title">Measurement</div><div class="kv"><span>Qubit · basis</span><span>q${m.qubit} · ${esc(m.basis)}</span><span>P(outcome 1)</span><span>${(m.p1 * 100).toFixed(2)}%</span><span>This shot</span><span>${m.outcome}${m.flipped ? ' (readout error!)' : ''}</span></div>`
         : `<div class="section-title">Measurement</div><div class="insp-desc">Connect a qubit to measure it.</div>`;
     }
     if (n.type === 'QUBIT' && sim.q) {

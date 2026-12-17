@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LogicGate Studio tests</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0d1117; color: #e6edf3; margin: 2rem; }
+  h1 { font-size: 1.2rem; }
+  li { list-style: none; }
+  .ok::before { content: '✓ '; color: #3fb950; }
+  .fail::before { content: '✗ '; color: #f85149; }
+  pre { color: #f85149; margin: 0 0 .5rem 1.4rem; white-space: pre-wrap; }
+  .ms { color: #7d8590; }
+</style>
+</head>
+<body>
+<h1 id="summary">Running…</h1>
+<ul id="list"></ul>
+<script type="module">
+  import { run } from './harness.js';
+  import './quantum.test.js';
+  import './sim.test.js';
+
+  const list = document.getElementById('list');
+  const results = await run((r) => {
+    const li = document.createElement('li');
+    li.className = r.ok ? 'ok' : 'fail';
+    li.append(r.name + ' ');
+    const ms = document.createElement('span'); ms.className = 'ms'; ms.textContent = `${r.ms} ms`; li.append(ms);
+    if (!r.ok) { const pre = document.createElement('pre'); pre.textContent = `${r.error?.message ?? r.error}\n${r.error?.stack ?? ''}`; li.append(pre); }
+    list.append(li);
+  });
+  const failed = results.filter((r) => !r.ok).length;
+  const text = failed ? `FAIL: ${failed} of ${results.length} tests failed` : `PASS: all ${results.length} tests passed`;
+  document.getElementById('summary').textContent = text;
+  document.title = text;
+</script>
+</body>
+</html>
