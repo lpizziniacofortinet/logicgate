@@ -70,6 +70,8 @@ export class Simulator {
     for (const k of [...this.outs.keys()]) if (!ids.has(k)) this.outs.delete(k);
     for (const w of c.wires) this.inWire.set(w.to.node + ':' + w.to.port, w.from);
     this.classical = c.nodes.filter((n) => GATES[n.type]?.eval).sort((a, b) => a.x - b.x || a.y - b.y);
+    this.comb = this.classical.filter((n) => !GATES[n.type].seq);
+    this.seq = this.classical.filter((n) => GATES[n.type].seq);
     this.hasReset = c.nodes.some((n) => GATES[n.type]?.nonUnitary);
   }
 
@@ -115,15 +117,31 @@ export class Simulator {
     return L.ins.map((p, i) => (p.type === C ? this.read(n.id, i) : 0));
   }
 
+  /**
+   * Zero-delay evaluation in two phases, repeated until nothing changes:
+   *  1. combinational gates are relaxed (Gauss–Seidel) with every edge-triggered element's outputs held;
+   *  2. all edge-triggered elements then look at the *settled* inputs together and latch on a rising edge.
+   * Transient values seen mid-relaxation therefore never clock a flip-flop, while ripple chains (one flip-flop
+   * clocking the next) still propagate, one step per round.
+   */
   relax() {
     const ctx = { tick: this.tick };
-    for (let it = 0; it < 200; it++) {
+    const set = (n, o) => {
+      const cur = this.outs.get(n.id);
       let changed = false;
-      for (const n of this.classical) {
-        const o = GATES[n.type].eval(this.inputsOf(n), n, ctx);
-        const cur = this.outs.get(n.id);
-        for (let i = 0; i < cur.length; i++) if (cur[i] !== o[i]) { cur[i] = o[i]; changed = true; }
+      for (let i = 0; i < cur.length; i++) if (cur[i] !== o[i]) { cur[i] = o[i]; changed = true; }
+      return changed;
+    };
+    for (let round = 0; round < 64; round++) {
+      let settled = false;
+      for (let it = 0; it < 200 && !settled; it++) {
+        settled = true;
+        for (const n of this.comb) if (set(n, GATES[n.type].eval(this.inputsOf(n), n, ctx))) settled = false;
       }
+      if (!settled) { this.unstable = true; return; }
+      const next = this.seq.map((n) => GATES[n.type].eval(this.inputsOf(n), n, ctx));
+      let changed = false;
+      this.seq.forEach((n, j) => { if (set(n, next[j])) changed = true; });
       if (!changed) return;
     }
     this.unstable = true;
@@ -293,21 +311,19 @@ export class Simulator {
       if (mode === 'final') v = stateView(this.q);
       else if (!this.noisy && !this.hasReset) v = stateView(this.runQuantum(false, this.seed).st);
       else if (this.q.n <= DENSITY_MAX_QUBITS) {
+        // A mixed state has no single phase per basis state, so mixed views carry phases: null.
         const rho = this.runDensity();
-        const pure = stateView(this.runQuantum(false, this.seed, { noise: false }).st);
-        v = { ...pure, probs: rho.probs(), vectors: [...Array(this.q.n).keys()].map((k) => rho.bloch(k)), mixed: true, exact: true };
+        v = { n: this.q.n, probs: rho.probs(), phases: null, vectors: [...Array(this.q.n).keys()].map((k) => rho.bloch(k)), mixed: true, exact: true };
       } else {
         const n = this.q.n, N = 1 << n;
         const K = Math.max(8, Math.min(64, Math.floor(4e6 / (N * (this.qOpCount + 2) * 4))));
         const probs = new Float64Array(N), vectors = Array.from({ length: n }, () => [0, 0, 0]);
-        let first = null;
         for (let t = 0; t < K; t++) {
           const st = this.runQuantum(false, (this.seed + t * 7919) >>> 0).st;
-          if (!first) first = st;
           for (let i = 0; i < N; i++) probs[i] += (st.re[i] ** 2 + st.im[i] ** 2) / K;
           for (let k = 0; k < n; k++) { const b = st.bloch(k); for (let j = 0; j < 3; j++) vectors[k][j] += b[j] / K; }
         }
-        v = { ...stateView(first), probs, vectors, mixed: true, trajectories: K };
+        v = { n, probs, phases: null, vectors, mixed: true, trajectories: K };
       }
       v.names = this.qNames;
     }

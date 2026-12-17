@@ -222,7 +222,10 @@ export const GATES = {
 
   // Sequential / utility
   DFF: {
-    type: 'DFF', cat: 'seq', label: 'D flip-flop', desc: 'Stores D on the rising edge of CLK. Q̄ is the inverted output.', props: [{ key: 'label', label: 'Label', type: 'text' }],
+    // seq: edge-triggered. In ideal timing its outputs are held while the combinational logic settles, and eval
+    // (which detects the edge and latches) runs once per settled step; see Simulator.relax.
+    type: 'DFF', cat: 'seq', label: 'D flip-flop', desc: 'Stores D on the rising edge of CLK. Q̄ is the inverted output.', seq: true,
+    props: [{ key: 'label', label: 'Label', type: 'text' }],
     layout() { return { w: 92, h: 84, ins: left([C, C], 84, ['D', '▷']), outs: right([C, C], 92, 84, ['Q', 'Q̄']) }; },
     eval(i, n) {
       const s = n.state;

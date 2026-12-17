@@ -22,6 +22,7 @@ export class Overlay {
 
 const lerp = (a, b, t) => a + (b - a) * t;
 export const PHASE_HUE = 0.72; // phase 0 → violet
+export const MIXED_BAR = [0.62, 0.66, 0.78]; // bar colour for mixed states (no phase)
 
 /** Set the camera's home distance so a box of half-width hw / half-height hh fits the viewport. */
 function fitCam(cam, hw, hh, aspect, min) {
@@ -201,7 +202,8 @@ export class CityView {
     for (let i = 0; i < N; i++) {
       const p = q.probs[i];
       this.h[i] = lerp(this.h[i], p * H, k);
-      const tc = p < 1e-6 ? [0.16, 0.18, 0.27] : hsl2rgb((((q.phases[i] / (2 * Math.PI) + PHASE_HUE) % 1) + 1) % 1, 0.8, 0.64);
+      // Mixed (noisy) states have no phase per basis state: neutral bars instead of phase colours.
+      const tc = p < 1e-6 ? [0.16, 0.18, 0.27] : !q.phases ? MIXED_BAR : hsl2rgb((((q.phases[i] / (2 * Math.PI) + PHASE_HUE) % 1) + 1) % 1, 0.8, 0.64);
       for (let j = 0; j < 3; j++) this.col[i * 3 + j] = lerp(this.col[i * 3 + j] || tc[j], tc[j], k);
       const [x, z] = pos(i);
       this.inst.set([x, z, Math.max(0.02, this.h[i]), 0.82 * sp, this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2], 1], i * 8);
@@ -217,7 +219,8 @@ export class CityView {
       const [x, z] = pos(i);
       ov.label('b' + i, `<span class="mono">|${bits(i)}⟩</span> ${(q.probs[i] * 100).toFixed(1)}%`, E.project([x, this.h[i] + 0.25, z]), 'center bar');
     }
-    ov.label('legend', `<div class="wheel"></div><div>phase<br><span class="mono">0 → 2π</span></div>`, { x: E.cssW - 120, y: 14 }, 'legend');
+    if (q.phases) ov.label('legend', `<div class="wheel"></div><div>phase<br><span class="mono">0 → 2π</span></div>`, { x: E.cssW - 120, y: 14 }, 'legend');
+    else ov.label('legend', `<div>mixed state:<br><span class="mono">no single phase</span></div>`, { x: E.cssW - 150, y: 14 }, 'legend');
     ov.end();
   }
 }
