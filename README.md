@@ -61,7 +61,7 @@ The simulator has a dependency-free test suite (state-vector and density-matrix 
 | Tab | What it shows |
 |---|---|
 | **Bloch spheres** (WebGL2) | One sphere per qubit from its reduced density matrix. A shrinking arrow means the qubit is entangled. |
-| **State city** (WebGL2, instanced) | One 3D bar per basis state: height = probability, colour = phase. |
+| **State city** (WebGL2, instanced) | One 3D bar per basis state: height = probability, colour = phase (neutral for noisy, mixed states, which have no single phase). |
 | **Logic analyzer** (WebGL2) | Scrolling 3D waveforms of switches, clocks, LEDs, flip-flops and measurements. |
 | Truth table | All input combinations of the switches → LEDs. |
 | Shots | Histogram of 1024 repeated runs of every Measure node, with the exact predicted distribution (dashed) when it can be computed. |
@@ -91,7 +91,7 @@ docs/images/        screenshots and cover (cover source: docs/cover.html)
 
 ### Simulation model
 
-- In *Ideal* timing, classical gates are evaluated with in-place (Gauss–Seidel) relaxation until stable, so feedback circuits such as latches work. Circuits that never settle (e.g. a ring of NOT gates) show an "oscillating" badge. In *Gate delay* timing, all gates update together once per tick from the previous outputs.
+- In *Ideal* timing, classical gates are evaluated with in-place (Gauss–Seidel) relaxation until stable, so feedback circuits such as latches work. Flip-flops hold their outputs while the logic settles and then check for a rising edge on the settled inputs, so a value that only exists mid-relaxation never clocks them. Circuits that never settle (e.g. a ring of NOT gates) show an "oscillating" badge. In *Gate delay* timing, all gates update together once per tick from the previous outputs.
 - Quantum nodes are applied in topological order along the qubit wires (ties broken left → right). Qubits are numbered top to bottom on the canvas (q0 = highest).
 - **Noise.** Each shot is one random *quantum trajectory*: after every gate, each of its qubits may get a random X/Y/Z error and an amplitude-damping step; measured bits may be flipped by readout error.
   The "Before collapse" views and the exact prediction use a **density-matrix** simulation (stored as a 2n-qubit vector, so the same kernels apply), which is exact up to 8 qubits. From 9 to 16 qubits the views average 8–64 trajectories instead.

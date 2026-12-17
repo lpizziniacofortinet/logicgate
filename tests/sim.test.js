@@ -243,3 +243,55 @@ test('sanitizeSettings clamps noise rates and rejects unknown timing', () => {
   eq(sanitizeSettings(undefined), { timing: 'ideal', p1: 0, p2: 0, damp: 0, readout: 0 });
   eq(sanitizeSettings({ timing: 'delay' }).timing, 'delay');
 });
+
+test('ideal timing: a glitch that only exists mid-relaxation does not clock a flip-flop (#5)', () => {
+  // CLK = S · ¬S is always 0 once settled. Gate order (left → right) is DFF, AND, NOT, so during
+  // Gauss–Seidel relaxation the AND briefly sees S = 1 with a stale ¬S = 1.
+  const { sim, byLabel, circuit: c } = load(circuit((add, w) => {
+    const s = add('INPUT', 0, 100, { label: 'S' }), one = add('INPUT', 0, 0, { label: 'one', value: true });
+    const ff = add('DFF', 100, 0, { label: 'ff' }), and = add('AND', 200, 100), not = add('NOT', 300, 160);
+    const q = add('OUTPUT', 400, 0, { label: 'Q' });
+    w(one, 0, ff, 0); w(and, 0, ff, 1); w(s, 0, and, 0); w(not, 0, and, 1); w(s, 0, not, 0); w(ff, 0, q, 0);
+  }));
+  for (let k = 0; k < 4; k++) {
+    byLabel('S').props.value = !byLabel('S').props.value;
+    sim.evaluate();
+    eq(sim.read(byLabel('Q').id, 0), 0, `toggle ${k + 1}: Q must stay 0`);
+  }
+  assert(c.nodes.length === 6);
+});
+
+test('ideal timing: a real edge from combinational logic still clocks the flip-flop', () => {
+  // Gated clock CLK = EN · C, AND placed to the right of the DFF.
+  const { sim, byLabel } = load(circuit((add, w) => {
+    const d = add('INPUT', 0, 0, { label: 'D', value: true }), en = add('INPUT', 0, 100, { label: 'EN' }), c = add('INPUT', 0, 200, { label: 'C', value: true });
+    const ff = add('DFF', 100, 0), and = add('AND', 200, 100), q = add('OUTPUT', 400, 0, { label: 'Q' });
+    w(d, 0, ff, 0); w(and, 0, ff, 1); w(en, 0, and, 0); w(c, 0, and, 1); w(ff, 0, q, 0);
+  }));
+  eq(sim.read(byLabel('Q').id, 0), 0, 'no edge yet');
+  byLabel('EN').props.value = true; sim.evaluate();
+  eq(sim.read(byLabel('Q').id, 0), 1, 'EN rising while C = 1 is a rising edge of the gated clock');
+  byLabel('D').props.value = false; sim.evaluate(); sim.evaluate();
+  eq(sim.read(byLabel('Q').id, 0), 1, 'no new edge: Q holds');
+});
+
+test('mixed-state views carry no phases; pure views still do (#6)', () => {
+  const noisy = load(example('noisy-bell')).sim.view('unitary');
+  assert(noisy.mixed && noisy.exact, 'noisy Bell pair is an exact mixed view');
+  eq(noisy.phases, null, 'no phases for a mixed state');
+
+  const reset = load(circuit((add, w) => {
+    const q = add('QUBIT', 0, 0, { init: '+' }), r = add('RESET', 100, 0);
+    w(q, 0, r, 0);
+  })).sim.view('unitary');
+  eq(reset.phases, null, 'Reset makes the view mixed');
+
+  const big = load(circuit((add, w) => {
+    for (let i = 0; i < 9; i++) { const q = add('QUBIT', 0, i * 48), h = add('H', 100, i * 48); w(q, 0, h, 0); }
+  }), { p1: 0.05 }).sim.view('unitary');
+  assert(big.trajectories > 0, 'more than 8 qubits uses trajectories');
+  eq(big.phases, null, 'no phases for a trajectory average either');
+
+  const pure = load(example('bell')).sim.view('unitary');
+  assert(!pure.mixed && pure.phases instanceof Float64Array, 'noiseless view keeps phases');
+});
