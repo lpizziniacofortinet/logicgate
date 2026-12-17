@@ -13,6 +13,18 @@ const PAULI = [MAT.X, MAT.Y, MAT.Z];
 
 export const DEFAULT_SETTINGS = { timing: 'ideal', p1: 0, p2: 0, damp: 0, readout: 0 };
 
+/** Settings from an untrusted circuit file: known keys only, timing is a known mode, noise rates are in [0, 1]. */
+export function sanitizeSettings(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = { ...DEFAULT_SETTINGS };
+  if (src.timing === 'delay') out.timing = 'delay';
+  for (const k of ['p1', 'p2', 'damp', 'readout']) {
+    const x = Number(src[k]);
+    if (Number.isFinite(x)) out[k] = Math.min(1, Math.max(0, x));
+  }
+  return out;
+}
+
 export const NOISE_PRESETS = {
   ideal: { p1: 0, p2: 0, damp: 0, readout: 0 },
   mild: { p1: 0.005, p2: 0.02, damp: 0.01, readout: 0.02 },
@@ -251,12 +263,12 @@ export class Simulator {
         if (qi === undefined) ok = false;
         qs.push(qi);
       });
-      if (ok && new Set(qs).size !== qs.length) {
+      if (!ok) {
+        if (record && qs.some((x) => x !== undefined)) this.errors.set(n.id, 'Connect every qubit input');
+      } else if (new Set(qs).size !== qs.length) {
         ok = false;
         if (record) this.errors.set(n.id, 'The same qubit enters twice');
-      }
-      if (ok) qs.forEach((qi, i) => qOf.set(n.id + ':' + i, qi));
-      else if (record && qs.some((x) => x !== undefined)) this.errors.set(n.id, 'Connect every qubit input');
+      } else qs.forEach((qi, i) => qOf.set(n.id + ':' + i, qi));
       steps.push({ n, d, qs, ok });
     }
     return { n: src.length, src, steps };
